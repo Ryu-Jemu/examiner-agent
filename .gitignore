@@ -58,4 +58,7 @@ flagged/
 #--- External Docs ---
 *.md
 !README.md
+!/docs/deployment.md
+!/docs/evidence-corpus.md
+!/docs/engineering-notes.md
 *.pdf

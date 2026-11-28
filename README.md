@@ -6,6 +6,19 @@
 
 단정적 라벨만 내놓는 분류기가 아니라 왜 헷갈리게 만드는지와 어떻게 반박할지까지 알려주어 사용자의 미디어 리터러시를 키우는 것을 목표로 합니다.
 
+![실제 Examiner 웹 앱에서 검증 예시를 입력한 화면](docs/images/examiner-input.jpg)
+
+*실행 중인 웹 앱에서 예시 텍스트를 입력한 화면입니다.*
+
+## 기술 스택
+
+| 영역 | 기술 | 역할 |
+|---|---|---|
+| 웹·API | HTML, CSS, JavaScript, FastAPI | 텍스트·이미지 입력과 판정·토론 화면 |
+| 에이전트 | LangGraph, LangChain, Pydantic | 역할별 노드, 재검색 분기, 판정과 결과 구조화 |
+| 검색 | Gemini 임베딩, ChromaDB | 출처가 구분된 번들 증거·기법 검색 |
+| 배포 | Uvicorn, Docker, Render | 로컬 실행과 웹 서비스 구성 |
+
 ---
 
 ## 1. 워크플로우 (LangGraph StateGraph)
@@ -77,9 +90,7 @@ python -m factchecker.rag.ingest --force  # 강제 재빌드
 
 ## 4. 실행
 
-설치 없이 바로 체험하려면 https://factchecker-nlvz.onrender.com/ 에 접속하세요(Render 상시 배포). BYOK 방식으로 화면 상단에 본인의 외부 LLM API 키를 입력하면 동작하며, 키는 서버에 저장하지 않습니다. 무료 등급이라 첫 접속 시 콜드 스타트로 수십 초가 걸릴 수 있습니다.
-
-채점 전 워밍업을 권장합니다. 무료 등급은 미접속 시 서버가 잠들어 첫 접속이 콜드 스타트로 수십 초 걸릴 수 있습니다. 시연 직전에 `curl https://factchecker-nlvz.onrender.com/health`를 한 번 호출해 깨워 두세요.
+기존 Render 배포 주소는 [Examiner 데모](https://factchecker-nlvz.onrender.com/)입니다. 배포가 활성 상태라면 BYOK 방식으로 사용자의 LLM 키를 입력해 실행할 수 있습니다. 브라우저는 키를 현재 탭의 `sessionStorage`에 보관하고 분석 요청과 함께 서버에 전송합니다. 공용 기기에서는 사용 후 키 입력란을 비웁니다.
 
 ```bash
 # 라이브 웹 앱 (FastAPI 백엔드 + 프런트엔드). 임의 주장을 실시간으로 RAG+LangGraph 검증
@@ -102,7 +113,7 @@ print(report.overall_grade, report.overall_confidence)
 print(report.rebuttal_card)
 ```
 
-외부 배포: 채점자·외부 사용자가 접속하도록 서버를 공개하려면 [DEPLOY.md](DEPLOY.md)를 참고하세요(단일 서버 / Docker / Render Blueprint / 임시 터널 단계별, 키 비노출·HTTPS·헬스체크 포함). Render 상시 배포는 BYOK(`ALLOW_USER_KEY=true`)로, 서버에 채팅 LLM 키를 두지 않고 사용자가 화면에서 자기 키를 입력하므로 소유자 키로 비용이 발생하지 않습니다(`render.yaml` 포함).
+Docker와 Render Blueprint의 실행·환경변수·헬스체크는 [배포 안내](docs/deployment.md)에 정리했습니다.
 
 ---
 
@@ -156,7 +167,7 @@ render.yaml Dockerfile  # 배포(Render Blueprint / 컨테이너)
 
 - 포함(MVP+핵심): 주장 추출(텍스트·이미지), 양측 전속 리서처 RAG(스탠스 검색), 검사·변호 3턴 적대 토론과 토론 전문 대화창, 자가 반박 루프(재검색 가시화), 조작 기법 태깅(4종), 보정 신뢰도와 근거 사슬, 반론 카드, 단위 테스트(pytest), 라이브 웹앱(FastAPI).
 - 제외: 라이브 웹 검색, AI 생성 콘텐츠 탐지(딥페이크 판별), 루머 계보 추적, (스트레치) 검증 메모리.
-- 번들 코퍼스(증거 32 스니펫, 기법 4종)는 데모·시연용 소형 지식베이스입니다(`data/evidence_corpus/SOURCES.md` 참고). 코퍼스 밖 주제는 관련 증거 0건이면 불충분(판단 불가)으로 처리하는 것이 의도된 동작이며, 일반 상식으로 판정 가능한 주장만 예외적으로 상식 기반 판정(신뢰도 상한 적용)을 받습니다.
+- 번들 코퍼스(증거 32 스니펫, 기법 4종)는 데모·시연용 소형 지식베이스입니다([코퍼스와 출처](docs/evidence-corpus.md) 참고). 코퍼스 밖 주제는 관련 증거 0건이면 불충분(판단 불가)으로 처리하는 것이 의도된 동작이며, 일반 상식으로 판정 가능한 주장만 예외적으로 상식 기반 판정(신뢰도 상한 적용)을 받습니다.
 - 증거 최신성: 번들 코퍼스는 시점 고정 스냅숏이라 최신 날짜 기준 검색·재랭킹은 적용 대상이 아닙니다(라이브 소스를 도입할 때만 의미가 있음). 대신 증거의 작성시점을 판정 프롬프트와 결과에 노출하고, 「현재·최근」 같은 시점 의존 주장은 판사가 기준 시점의 한계를 신뢰도에 반영하도록 했습니다.
 
 ## 8. 제출(submission) 시 주의: API 키 유출 방지
@@ -171,6 +182,10 @@ zip -r submission.zip . -x '.env' -x '.venv/*' -x 'data/.chroma/*' -x '.git/*' -
 
 - 제출 전 `.env` 의 키를 `YOUR-API-KEY-HERE` 로 비우거나 `.env` 를 삭제하세요(`.env.example` 만 남김).
 - 로컬 검증에 사용한 키는 **폐기(rotate)** 후 새 키를 발급받는 것을 권장합니다.
+
+## 개발 기록
+
+임베딩 재시도, 벡터 저장소 동시 초기화, 근거 검증과 코퍼스 범위 밖 응답에서 확인한 문제를 [개발 기록](docs/engineering-notes.md)에 정리했습니다.
 
 ## 9. 라이선스
 MIT (교육용 프로젝트)
